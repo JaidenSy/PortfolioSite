@@ -1,0 +1,19 @@
+.section-contact {
+  background: var(--paper-alt);
+  border-top: 1px solid var(--line);
+}
+
+.contact-inner {
+  max-width: 640px;
+}
+
+.contact-body {
+  color: var(--ink-soft);
+}
+
+.contact-actions {
+  margin-top: 28px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}

@@ -1,64 +1,62 @@
-/* General section styles */
-.section {
-  padding: 40px 20px; /* Adjust padding as needed */
-  margin: 0; /* Remove margin to span the full width */
-  width: 100%; /* Ensure the section spans the full width */
-  box-sizing: border-box; /* Include padding and border in the element's total width and height */
-}
+/* Shared layout primitives used by every section. */
 
-/* About Me Section */
-.about {
-  padding-top: 80px; /* Add top padding to account for the Navbar */
-}
-
-.about-content {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  max-width: 1200px; /* Limit the width of the content */
-  height: 600px;
-  margin: 0 auto; /* Center the content */
-}
-
-.about-text {
-  flex: 1;
-  max-width: 60%;
-}
-
-.about-text h1 {
-  font-size: 2.5rem;
-  margin-bottom: 20px;
-}
-
-.about-text p {
-  font-size: 1.2rem;
-  line-height: 1.6;
-}
-
-.about-photo {
-  flex: 1;
-  max-width: 35%;
-  text-align: center;
-}
-
-.about-photo img {
+.wrap {
   width: 100%;
-  max-width: 300px;
-  border-radius: 10px;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  max-width: 1080px;
+  margin: 0 auto;
+  padding-inline: var(--gutter);
 }
 
-/* Skills Section */
-.skills {
-  background: #c4c4c4;
+.section {
+  padding-block: var(--section-y);
 }
 
-/* Projects Section */
-.projects {
-  background: #d4d4d4;
+.section-alt {
+  background: var(--paper-alt);
+  border-block: 1px solid var(--line);
 }
 
-/* Contact Section */
-.contact {
-  background: #a4a4a4;
+.section-title {
+  font-size: clamp(1.55rem, 3.2vw, 2.1rem);
+  margin-bottom: 0.75em;
+}
+
+/* Buttons */
+
+.btn {
+  display: inline-block;
+  padding: 13px 26px;
+  border-radius: var(--radius);
+  font-size: 1rem;
+  font-weight: 600;
+  text-decoration: none;
+  border: 1px solid transparent;
+  transition: background-color 0.15s ease, border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: #fff;
+}
+
+.btn-primary:hover {
+  background: var(--accent-hover);
+}
+
+.btn-ghost {
+  border-color: var(--line);
+  color: var(--ink);
+  background: transparent;
+}
+
+.btn-ghost:hover {
+  border-color: var(--ink-faint);
+}
+
+.btn:focus-visible,
+a:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
 }

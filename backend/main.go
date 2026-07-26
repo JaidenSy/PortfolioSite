@@ -1,160 +1,43 @@
+// A static file server for the built frontend.
+//
+// The site's content lives in frontend/src/content.ts and is compiled into the
+// bundle, so there is no API and no database. This binary exists only to serve
+// build/ and to send unknown paths back to index.html.
 package main
 
 import (
-	"encoding/json"
-	"fmt"
+	"log"
 	"net/http"
-	"strconv"
-
-	"github.com/gorilla/handlers"
-	"github.com/gorilla/mux"
+	"os"
+	"path/filepath"
 )
 
-type Skill struct {
-	SkillName   string `json:"skillName"`
-	Image       string `json:"image"`
-	Description string `json:"description"`
-}
-
-type Project struct {
-	Title       string `json:"title"`
-	Description string `json:"description"`
-	Image       string `json:"image"`
-	LiveLink    string `json:"liveLink"`
-	RepoLink    string `json:"repoLink"`
-}
-
-var skills []Skill
-var projects []Project
+const buildDir = "../frontend/build"
 
 func main() {
-	r := mux.NewRouter()
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = "8080"
+	}
 
-	r.HandleFunc("/api/hello", func(w http.ResponseWriter, r *http.Request) {
-		fmt.Fprintf(w, "Hello from Golang backend!")
-	})
+	if _, err := os.Stat(filepath.Join(buildDir, "index.html")); err != nil {
+		log.Fatalf("no build found at %s — run `npm run build` in frontend/ first", buildDir)
+	}
 
-	r.HandleFunc("/api/skills", getSkills).Methods("GET")
-	r.HandleFunc("/api/skills", createSkill).Methods("POST")
-	r.HandleFunc("/api/skills/{id}", updateSkill).Methods("PUT")
-	r.HandleFunc("/api/skills/{id}", deleteSkill).Methods("DELETE")
+	http.HandleFunc("/", serve)
 
-	r.HandleFunc("/api/projects", getProjects).Methods("GET")
-	r.HandleFunc("/api/projects", createProject).Methods("POST")
-	r.HandleFunc("/api/projects/{id}", updateProject).Methods("PUT")
-	r.HandleFunc("/api/projects/{id}", deleteProject).Methods("DELETE")
-
-	r.PathPrefix("/").Handler(http.FileServer(http.Dir("../frontend/build")))
-
-	// Enable CORS
-	headersOk := handlers.AllowedHeaders([]string{"X-Requested-With", "Content-Type", "Authorization"})
-	originsOk := handlers.AllowedOrigins([]string{"http://localhost:3000"})
-	methodsOk := handlers.AllowedMethods([]string{"GET", "POST", "PUT", "DELETE", "OPTIONS"})
-
-	fmt.Println("Server is running on http://localhost:8080")
-	http.ListenAndServe(":8080", handlers.CORS(headersOk, originsOk, methodsOk)(r))
+	log.Printf("serving %s on http://localhost:%s", buildDir, port)
+	log.Fatal(http.ListenAndServe(":"+port, nil))
 }
 
-func getSkills(w http.ResponseWriter, r *http.Request) {
-	json.NewEncoder(w).Encode(skills)
-}
+func serve(w http.ResponseWriter, r *http.Request) {
+	// filepath.Clean on the joined path keeps "../" out of the served root.
+	path := filepath.Join(buildDir, filepath.Clean("/"+r.URL.Path))
 
-func createSkill(w http.ResponseWriter, r *http.Request) {
-	var skill Skill
-	err := json.NewDecoder(r.Body).Decode(&skill)
-	if err != nil {
-		http.Error(w, fmt.Sprintf("Error decoding request body: %v", err), http.StatusBadRequest)
+	if info, err := os.Stat(path); err != nil || info.IsDir() {
+		http.ServeFile(w, r, filepath.Join(buildDir, "index.html"))
 		return
 	}
 
-	if skill.SkillName == "" {
-		http.Error(w, "Skill name is required", http.StatusBadRequest)
-		return
-	}
-
-	skills = append(skills, skill)
-	w.WriteHeader(http.StatusCreated)
-	json.NewEncoder(w).Encode(skill)
-}
-
-func updateSkill(w http.ResponseWriter, r *http.Request) {
-	params := mux.Vars(r)
-	id, err := strconv.Atoi(params["id"])
-	if err != nil || id < 0 || id >= len(skills) {
-		http.Error(w, "Invalid ID", http.StatusBadRequest)
-		return
-	}
-
-	var updatedSkill Skill
-	json.NewDecoder(r.Body).Decode(&updatedSkill)
-	if updatedSkill.SkillName == "" {
-		http.Error(w, "Skill name is required", http.StatusBadRequest)
-		return
-	}
-	skills[id] = updatedSkill
-	json.NewEncoder(w).Encode(updatedSkill)
-}
-
-func deleteSkill(w http.ResponseWriter, r *http.Request) {
-	params := mux.Vars(r)
-	id, err := strconv.Atoi(params["id"])
-	if err != nil || id < 0 || id >= len(skills) {
-		http.Error(w, "Invalid ID", http.StatusBadRequest)
-		return
-	}
-
-	skills = append(skills[:id], skills[id+1:]...)
-	w.WriteHeader(http.StatusNoContent)
-}
-
-func getProjects(w http.ResponseWriter, r *http.Request) {
-	json.NewEncoder(w).Encode(projects)
-}
-
-func createProject(w http.ResponseWriter, r *http.Request) {
-	var project Project
-	err := json.NewDecoder(r.Body).Decode(&project)
-	if err != nil {
-		http.Error(w, fmt.Sprintf("Error decoding request body: %v", err), http.StatusBadRequest)
-		return
-	}
-
-	if project.Title == "" {
-		http.Error(w, "Project title is required", http.StatusBadRequest)
-		return
-	}
-
-	projects = append(projects, project)
-	w.WriteHeader(http.StatusCreated)
-	json.NewEncoder(w).Encode(project)
-}
-
-func updateProject(w http.ResponseWriter, r *http.Request) {
-	params := mux.Vars(r)
-	id, err := strconv.Atoi(params["id"])
-	if err != nil || id < 0 || id >= len(projects) {
-		http.Error(w, "Invalid ID", http.StatusBadRequest)
-		return
-	}
-
-	var updatedProject Project
-	json.NewDecoder(r.Body).Decode(&updatedProject)
-	if updatedProject.Title == "" {
-		http.Error(w, "Project title is required", http.StatusBadRequest)
-		return
-	}
-	projects[id] = updatedProject
-	json.NewEncoder(w).Encode(updatedProject)
-}
-
-func deleteProject(w http.ResponseWriter, r *http.Request) {
-	params := mux.Vars(r)
-	id, err := strconv.Atoi(params["id"])
-	if err != nil || id < 0 || id >= len(projects) {
-		http.Error(w, "Invalid ID", http.StatusBadRequest)
-		return
-	}
-
-	projects = append(projects[:id], projects[id+1:]...)
-	w.WriteHeader(http.StatusNoContent)
+	http.ServeFile(w, r, path)
 }

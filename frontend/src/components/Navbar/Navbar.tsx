@@ -1,63 +1,56 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import '../../static/Navbar.css';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import {
-  faUser,
-  faProjectDiagram,
-  faEnvelope,
-  faCode,
-} from '@fortawesome/free-solid-svg-icons';
-import { faGithub, faLinkedin } from '@fortawesome/free-brands-svg-icons';
+import { site } from '../../content.ts';
+
+const links = [
+  { href: '#services', label: 'Services' },
+  { href: '#process', label: 'How it works' },
+  { href: '#about', label: 'About' },
+];
 
 const NavBar = () => {
-  const [prevScrollPos, setPrevScrollPos] = useState(0);
-  const [visible, setVisible] = useState(true);
-
-  useEffect(() => {
-    const handleScroll = () => {
-      const currentScrollPos = window.pageYOffset;
-      setVisible(prevScrollPos > currentScrollPos || currentScrollPos < 10);
-      setPrevScrollPos(currentScrollPos);
-    };
-
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, [prevScrollPos, visible]);
-
-  const scrollToSection = (id: string) => {
-    const element = document.getElementById(id);
-    if (element) {
-      element.scrollIntoView({ behavior: 'smooth' });
-    }
-  };
+  const [open, setOpen] = useState(false);
 
   return (
-    <nav className={`navbar ${visible ? 'navbar--visible' : 'navbar--hidden'}`}>
-      <div className="navbar-content">
-        <ul className="navbar-links">
-          <li>
-            <a href="#about" onClick={(e) => { e.preventDefault(); scrollToSection('about'); }}>
-              <FontAwesomeIcon icon={faUser} /> About
-            </a>
-          </li>
-          <li>
-            <a href="#skills" onClick={(e) => { e.preventDefault(); scrollToSection('skills'); }}>
-              <FontAwesomeIcon icon={faCode} /> Skills
-            </a>
-          </li>
-          <li>
-            <a href="#projects" onClick={(e) => { e.preventDefault(); scrollToSection('projects'); }}>
-              <FontAwesomeIcon icon={faProjectDiagram} /> Projects
-            </a>
-          </li>
-          <li>
-            <a href="#contact" onClick={(e) => { e.preventDefault(); scrollToSection('contact'); }}>
-              <FontAwesomeIcon icon={faEnvelope} /> Contact
-            </a>
-          </li>
-        </ul>
+    <header className="navbar">
+      <div className="navbar-inner">
+        <a className="navbar-brand" href="#top" onClick={() => setOpen(false)}>
+          {site.name}
+          <span className="navbar-brand-role">{site.role}</span>
+        </a>
+
+        <button
+          type="button"
+          className="navbar-toggle"
+          aria-expanded={open}
+          aria-controls="primary-nav"
+          aria-label="Menu"
+          onClick={() => setOpen(!open)}
+        >
+          <span className="navbar-toggle-bar" />
+          <span className="navbar-toggle-bar" />
+        </button>
+
+        <nav
+          id="primary-nav"
+          className={`navbar-nav ${open ? 'is-open' : ''}`}
+          aria-label="Primary"
+        >
+          <ul>
+            {links.map((link) => (
+              <li key={link.href}>
+                <a href={link.href} onClick={() => setOpen(false)}>
+                  {link.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+          <a className="navbar-cta" href="#contact" onClick={() => setOpen(false)}>
+            Get a quote
+          </a>
+        </nav>
       </div>
-    </nav>
+    </header>
   );
 };
 
